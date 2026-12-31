@@ -180,19 +180,72 @@ func TestSnippetNamePinyinFindsInSnippetPickerAndPageSearch(t *testing.T) {
 	}
 }
 
-// The command palette's snippet rows carry the name for pinyin matching; a row
-// without it, or a keyword that is not pinyin, still matches only as text.
-func TestPalettePinyinMatchesSnippetName(t *testing.T) {
-	entry := commandPaletteEntry{label: "Snippet: 关机", primary: "关机", pinyin: "关机", search: "snippet: 关机 shutdown -h now"}
-	compiled := fuzzy.Compile("gj")
-	if _, ok := scorePaletteEntry(0, &entry, compiled, paletteQueryMinScore("gj"), []string{"gj"}); !ok {
-		t.Fatal("palette did not match a snippet name by pinyin initials")
+// Every command row is found by the pinyin initials or syllables of its Han
+// characters, as the connect picker finds host names: a snippet name, a command
+// label and the words of a label whose primary name is something else. A name
+// in Latin letters keeps its text search, and a keyword that is not pinyin
+// matches nothing.
+func TestPalettePinyinMatchesCommandName(t *testing.T) {
+	row := commandPaletteEntry{label: "关闭标签页", primary: "关闭标签页", search: "关闭标签页"}
+	for _, query := range []string{"gb", "gbbqy", "guanbi", "guanbibiaoqianye"} {
+		compiled := fuzzy.Compile(query)
+		if _, ok := scorePaletteEntry(0, &row, compiled, paletteQueryMinScore(query), []string{query}); !ok {
+			t.Errorf("palette did not match a command name by pinyin %q", query)
+		}
 	}
-	plain := commandPaletteEntry{label: "Snippet: 关机", primary: "关机", search: "snippet: 关机 shutdown -h now"}
-	if _, ok := scorePaletteEntry(0, &plain, compiled, paletteQueryMinScore("gj"), []string{"gj"}); ok {
-		t.Fatal("a row without a pinyin name matched its query")
+	// The visible label is read beside the primary name, so the rows that switch
+	// to a session answer 「切换」 although their primary name is the title.
+	switchRow := commandPaletteEntry{label: "切换 AI 助手", primary: "切换 AI 助手", search: "切换 ai 助手"}
+	for _, query := range []string{"qh", "qie", "qiehuan"} {
+		compiled := fuzzy.Compile(query)
+		if _, ok := scorePaletteEntry(0, &switchRow, compiled, paletteQueryMinScore(query), []string{query}); !ok {
+			t.Errorf("palette did not match a switch command by pinyin %q", query)
+		}
+	}
+	sessionRow := commandPaletteEntry{label: "切换到 web-01", primary: "web-01", search: "切换到 web-01"}
+	compiled := fuzzy.Compile("qie")
+	if _, ok := scorePaletteEntry(0, &sessionRow, compiled, paletteQueryMinScore("qie"), []string{"qie"}); !ok {
+		t.Fatal("a session switch row was not matched by the words of its label")
+	}
+	latin := commandPaletteEntry{label: "Deploy", primary: "Deploy", search: "deploy"}
+	compiled = fuzzy.Compile("gj")
+	if _, ok := scorePaletteEntry(0, &latin, compiled, paletteQueryMinScore("gj"), []string{"gj"}); ok {
+		t.Fatal("a name in Latin letters matched a pinyin query")
 	}
 	if matchesPinyinWords("关机", []string{"GJ"}) || matchesPinyinWords("关机", []string{"关"}) {
 		t.Fatal("a non-pinyin keyword matched a name")
+	}
+}
+
+// A search lists the commands that switch something — 「切换 AI 助手」,
+// 「切换到 xxx」, 「切换到纯本地终端」 — ahead of its other matches, even when
+// another row matched its text more closely; the unfiltered list is unchanged.
+func TestCommandPaletteSearchRanksSwitchCommandsFirst(t *testing.T) {
+	_, options := newWorld(t)
+	state := newTestState(t, options)
+	state.openCommandPalette()
+	palette := &state.commandPalette
+	palette.entries = nil
+	palette.add("Qie Tool", hitSettings)
+	palette.add("关闭标签页", hitSettings)
+	palette.addSwitch("切换 AI 助手", hitAIToggle)
+	palette.addSwitch("切换到 会话一", hitPaneNext)
+	palette.addSwitch("切换到纯本地终端", hitTerminalOnlyToggle)
+	palette.filtered = false
+
+	if got, want := setCommandPaletteQuery(state, "qie"), []string{"切换 AI 助手", "切换到 会话一", "切换到纯本地终端", "Qie Tool"}; !slices.Equal(got, want) {
+		t.Errorf("search for qie = %v, want %v", got, want)
+	}
+	if got, want := setCommandPaletteQuery(state, "qiehuan"), []string{"切换 AI 助手", "切换到 会话一", "切换到纯本地终端"}; !slices.Equal(got, want) {
+		t.Errorf("search for qiehuan = %v, want %v", got, want)
+	}
+	if got, want := setCommandPaletteQuery(state, "guanbi"), []string{"关闭标签页"}; !slices.Equal(got, want) {
+		t.Errorf("search for guanbi = %v, want %v", got, want)
+	}
+	// Without a query the list keeps its own order: no switch row is moved up.
+	got := setCommandPaletteQuery(state, "")
+	want := []string{"Qie Tool", "关闭标签页", "切换 AI 助手", "切换到 会话一", "切换到纯本地终端"}
+	if !slices.Equal(got, want) {
+		t.Errorf("unfiltered list = %v, want %v", got, want)
 	}
 }

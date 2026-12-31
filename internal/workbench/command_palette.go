@@ -44,10 +44,15 @@ type commandPaletteEntry struct {
 	detail         string // shown after the label, muted (a host's address)
 	command        string // snippet command text searched alongside label and detail
 	// pinyin is the snippet name searched by its pinyin initials or syllables,
-	// as the connect picker searches host names; empty for every other row.
+	// as the connect picker searches host names; empty for every other row,
+	// whose primary name and label are read for pinyin instead.
 	pinyin string
 	search string
 	target gfx.ID
+	// switchFirst marks a 「切换…」 command: one that switches what the window
+	// shows (a session, the assistant, the interface mode). While a search
+	// filters the list, these rows lead its matches.
+	switchFirst bool
 	// searchOnly rows answer the search without appearing in the unfiltered
 	// list. The shells behind the Local Terminal row use this: one line until
 	// the user expands it, but typing "bash" still finds the shell.
@@ -240,9 +245,9 @@ func (state *State) rebuildCommandPalette() {
 	if !state.elevated {
 		palette.add(messages.NavSettings, hitSettings)
 		if full {
-			palette.add(messages.SettingsInterfaceTerminalOnlyOn, hitTerminalOnlyToggle)
+			palette.addSwitch(messages.SettingsInterfaceTerminalOnlyOn, hitTerminalOnlyToggle)
 		} else {
-			palette.add(messages.SettingsInterfaceTerminalOnlyOff, hitTerminalOnlyToggle)
+			palette.addSwitch(messages.SettingsInterfaceTerminalOnlyOff, hitTerminalOnlyToggle)
 		}
 	}
 	if state.sftpManagersAvailable() {
@@ -277,7 +282,7 @@ func (state *State) rebuildCommandPalette() {
 		palette.add(messages.HostsPanel.Toggle, hitHostsPanel)
 	}
 	if state.deck.ActiveWorkspace() != 0 && !state.elevated {
-		palette.add(messages.AIPanel.Toggle, hitAIToggle)
+		palette.addSwitch(messages.AIPanel.Toggle, hitAIToggle)
 	}
 	if _, ok := state.sessionByIDPointer(state.activeSessionID); ok {
 		palette.add(messages.PanePrevious, hitPanePrevious)
@@ -340,7 +345,7 @@ func (state *State) rebuildCommandPalette() {
 	}
 	for index := range state.sessions {
 		session := &state.sessions[index]
-		palette.add(fmt.Sprintf(messages.CommandSwitchSessionFmt, session.Title), hitCommandSessionList.At(int(session.ID)))
+		palette.addSwitch(fmt.Sprintf(messages.CommandSwitchSessionFmt, session.Title), hitCommandSessionList.At(int(session.ID)))
 		palette.entries[len(palette.entries)-1].primary = session.Title
 	}
 	palette.rawQuery = ""
@@ -357,6 +362,13 @@ func (palette *commandPalette) addDetailed(label, detail string, target gfx.ID) 
 	palette.entries = append(palette.entries, commandPaletteEntry{
 		label: label, primary: label, detail: detail, search: strings.ToLower(label + " " + detail), target: target,
 	})
+}
+
+// addSwitch adds a command that switches something — a session, the assistant,
+// the interface mode — which a search ranks ahead of its other matches.
+func (palette *commandPalette) addSwitch(label string, target gfx.ID) {
+	palette.add(label, target)
+	palette.entries[len(palette.entries)-1].switchFirst = true
 }
 
 func (entry *commandPaletteEntry) setSnippet(item *snippet) {
@@ -427,6 +439,15 @@ func scorePaletteEntry(index int, entry *commandPaletteEntry, compiled fuzzy.Que
 	if match, ok := scorePaletteField(index, primary, paletteMatchPrimary, compiled, minScore, words); ok {
 		return match, true
 	}
+	// Pinyin: a command's name is read by the initials or syllables of its Han
+	// characters, as the connect picker reads host names, so "gb" and "guanbi"
+	// both find 关闭标签页. The visible label is read too: 「切换到 xxx」 keeps the
+	// session title as its primary name, and its own words must still answer
+	// "qiehuan".
+	if matchesPinyinWords(primary, words) || entry.label != primary && matchesPinyinWords(entry.label, words) ||
+		entry.pinyin != "" && matchesPinyinWords(entry.pinyin, words) {
+		return commandPaletteMatch{index: index, tier: paletteMatchPrimary, score: 0, length: len(primary)}, true
+	}
 	if match, ok := scorePaletteField(index, entry.detail, paletteMatchDetail, compiled, minScore, words); ok {
 		return match, true
 	}
@@ -443,9 +464,6 @@ func scorePaletteEntry(index int, entry *commandPaletteEntry, compiled fuzzy.Que
 	}
 	if wordHit {
 		return commandPaletteMatch{index: index, tier: paletteMatchExtra, score: 0, length: len(entry.search)}, true
-	}
-	if entry.pinyin != "" && matchesPinyinWords(entry.pinyin, words) {
-		return commandPaletteMatch{index: index, tier: paletteMatchPrimary, score: 0, length: len(primary)}, true
 	}
 	return commandPaletteMatch{}, false
 }
@@ -560,6 +578,12 @@ func (state *State) refreshCommandPalette() {
 	if query != "" && !palette.connect && len(palette.matches) > 0 {
 		sort.SliceStable(palette.matches, func(i, j int) bool {
 			a, b := palette.matches[i], palette.matches[j]
+			// A command that switches something leads the matches: whoever types
+			// 「切换」 or "qiehuan" wants those rows first, whatever else matched and
+			// however closely.
+			if aFirst, bFirst := palette.entries[a.index].switchFirst, palette.entries[b.index].switchFirst; aFirst != bFirst {
+				return aFirst
+			}
 			if a.tier != b.tier {
 				return a.tier > b.tier
 			}
