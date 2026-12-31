@@ -4799,6 +4799,8 @@ var russianMessages = Messages{
 	ShortcutsGlobalUnsupported:              "В этом сеансе рабочего стола глобальные сочетания клавиш не поддерживаются. Если вы используете Wayland, попробуйте переключиться на сеанс X11.",
 	ShortcutsGlobalRegisterFailedFmt:        "Не удалось зарегистрировать глобальное сочетание клавиш (%s). Возможно, его уже использует система или другое приложение.",
 	ShortcutCommandPalette:                  "Открыть командную палитру",
+	ShortcutRenameTab:                       "Переименовать вкладку",
+	ShortcutLeader:                          "Клавиша Leader",
 	ShortcutFind:                            "Найти в истории терминала",
 	ShortcutFilesPath:                       "Изменить путь на файловой панели",
 	ShortcutCopy:                            "Копировать",

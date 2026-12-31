@@ -954,6 +954,8 @@ var EnglishMessages = Messages{
 	ShortcutsGlobalUnsupported:              "Global shortcuts are not supported in this desktop session. On Wayland, try switching to an X11 session.",
 	ShortcutsGlobalRegisterFailedFmt:        "Could not register this global shortcut (%s). It may already be taken by the system or another app.",
 	ShortcutCommandPalette:                  "Open command palette",
+	ShortcutRenameTab:                       "Rename tab",
+	ShortcutLeader:                          "Leader key",
 	ShortcutFind:                            "Find terminal history",
 	ShortcutFilesPath:                       "Edit file panel path",
 	ShortcutCopy:                            "Copy",

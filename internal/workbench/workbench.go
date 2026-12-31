@@ -1289,6 +1289,7 @@ type State struct {
 	terminalCtrlVPasteOff                         bool
 	terminalCtrlCMode                             terminalCtrlCMode
 	ctrlCGuard                                    ctrlCGuard
+	leader                                        leaderState
 	terminalShortcutPriority                      bool
 	// terminalCtrlWCloseTab lets Close tab bound to Control+W close the tab
 	// while a terminal holds the keyboard, instead of Ctrl+W going to the shell
@@ -2559,6 +2560,7 @@ func (state *State) WindowControlsStyle() app.WindowControlsStyle {
 // Click applies one stable hit action and plays the motion of the row's icon.
 func (state *State) Click(id gfx.ID) {
 	state.cancelCtrlCArm()
+	state.cancelLeader()
 	defer state.syncWindowTitle()
 	if state.appAccessBlocked() || state.modal == modalAppLock {
 		state.clickAppLock(id)
@@ -3973,6 +3975,7 @@ func (state *State) hostForRow(id gfx.ID) (Host, bool) {
 func (state *State) Pointer(event gfx.PointerEvent) (outcome gfx.EventResult) {
 	if event.Kind == gfx.PointerDown {
 		state.cancelCtrlCArm()
+		state.cancelLeader()
 	}
 	if state.trackTabHover(event) {
 		defer func() { outcome.Repaint = true }()

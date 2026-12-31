@@ -62,6 +62,8 @@ const (
 	shortcutPaneResizeDown
 	shortcutDisconnect
 	shortcutAddSelectionToAI
+	shortcutRenameTab
+	shortcutLeader
 	shortcutActionCount
 )
 
@@ -118,6 +120,9 @@ func defaultShortcuts() shortcutMap {
 	// Command+Shift+D splits vertically on a Mac, so Duplicate takes Alt as
 	// well. It stays on the same letter as Windows Terminal's Duplicate Tab.
 	shortcuts.chords.Set(shortcutDuplicateTab, keymap.Chord{Modifiers: primary | gfx.ModifierAlt | gfx.ModifierShift, Char: 'd'})
+	// Like WezTerm's PromptInputLine on set_title: the tab's name is typed over
+	// in place on its tab.
+	shortcuts.chords.Set(shortcutRenameTab, keymap.Chord{Modifiers: primary, Char: 'n'})
 	shortcuts.chords.Set(shortcutTerminalFolder, keymap.Chord{Modifiers: gfx.ModifierControl | gfx.ModifierShift, Char: 'r'})
 	shortcuts.chords.Set(shortcutLocalTerminal, keymap.Chord{Modifiers: primary | gfx.ModifierShift, Char: 't'})
 	shortcuts.chords.Set(shortcutDuplicateTerminal, keymap.Chord{Modifiers: gfx.ModifierAlt | gfx.ModifierShift, Char: 't'})
@@ -500,6 +505,10 @@ func (action shortcutAction) String() string {
 		return "lock_application"
 	case shortcutSelectAll:
 		return "select_all"
+	case shortcutRenameTab:
+		return "rename_tab"
+	case shortcutLeader:
+		return "leader"
 	default:
 		return ""
 	}
@@ -716,6 +725,11 @@ func (state *State) disconnectShortcut(target gfx.ID) gfx.EventResult {
 
 // shortcut shares contextual routing between printable and named bindings.
 func (state *State) shortcut(event gfx.KeyEvent, chord keymap.Chord) gfx.EventResult {
+	// An open leader table owns the next key before any other routing, the way
+	// WezTerm's key tables do; an event it does not match falls through below.
+	if result, handled := state.leaderShortcut(event, chord); handled {
+		return result
+	}
 	if held := &state.ai.panel.selectionShortcut; *held == chord {
 		if !event.Repeat {
 			*held = keymap.Chord{}
@@ -1370,6 +1384,16 @@ func (state *State) executeShortcut(action shortcutAction) gfx.EventResult {
 		if !state.selectAllTerminal(session) {
 			return gfx.EventResult{}
 		}
+	case shortcutRenameTab:
+		if state.activeSection != sectionTerminal {
+			return gfx.EventResult{}
+		}
+		state.beginTabInline(state.deck.ActiveWorkspace())
+		if state.tabInlineActive() {
+			result.Focus = hitTabInline
+		}
+	case shortcutLeader:
+		state.beginLeader()
 	}
 	return result
 }

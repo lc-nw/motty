@@ -954,6 +954,8 @@ var TraditionalMessages = Messages{
 	ShortcutsGlobalUnsupported:              "目前桌面環境不支援全域快速鍵；Wayland 使用者可嘗試切換至 X11 工作階段。",
 	ShortcutsGlobalRegisterFailedFmt:        "無法註冊該全域快速鍵（%s），可能已被系統或其他應用程式佔用。",
 	ShortcutCommandPalette:                  "開啟指令面板",
+	ShortcutRenameTab:                       "重新命名分頁",
+	ShortcutLeader:                          "Leader 鍵",
 	ShortcutFind:                            "查詢終端機歷史",
 	ShortcutFilesPath:                       "編輯檔案面板路徑",
 	ShortcutCopy:                            "複製",

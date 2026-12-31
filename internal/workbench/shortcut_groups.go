@@ -22,13 +22,13 @@ type shortcutGroup struct {
 // shortcutGroups are the page's groups. Every action is in exactly one.
 var shortcutGroups = [...]shortcutGroup{
 	{func(s *State) string { return s.messages.ShortcutsGroupCommon }, []shortcutAction{
-		shortcutCommandPalette, shortcutNewWindow, shortcutSettings, shortcutAppLock, shortcutAssistant, shortcutHostsPanel, shortcutSnippetPicker,
+		shortcutCommandPalette, shortcutNewWindow, shortcutSettings, shortcutAppLock, shortcutAssistant, shortcutHostsPanel, shortcutSnippetPicker, shortcutLeader,
 	}},
 	{func(s *State) string { return s.messages.ShortcutsGroupEdit }, []shortcutAction{
 		shortcutCopy, shortcutCut, shortcutPaste, shortcutSelectAll, shortcutFind,
 	}},
 	{func(s *State) string { return s.messages.ShortcutsGroupTabs }, []shortcutAction{
-		shortcutNewTab, shortcutDuplicateTab, shortcutCloseTab, shortcutDisconnect, shortcutNextTab, shortcutPreviousTab, shortcutTabNumber,
+		shortcutNewTab, shortcutDuplicateTab, shortcutRenameTab, shortcutCloseTab, shortcutDisconnect, shortcutNextTab, shortcutPreviousTab, shortcutTabNumber,
 	}},
 	{func(s *State) string { return s.messages.ShortcutsGroupPanes }, []shortcutAction{
 		shortcutPaneSplitHorizontal, shortcutPaneSplitVertical, shortcutPaneNext, shortcutPanePrevious,

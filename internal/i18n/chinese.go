@@ -954,6 +954,8 @@ var ChineseMessages = Messages{
 	ShortcutsGlobalUnsupported:              "当前桌面环境不支持全局快捷键；Wayland 用户可尝试切换到 X11 会话。",
 	ShortcutsGlobalRegisterFailedFmt:        "无法注册该全局快捷键（%s），可能已被系统或其他应用占用。",
 	ShortcutCommandPalette:                  "打开命令面板",
+	ShortcutRenameTab:                       "重命名标签页",
+	ShortcutLeader:                          "Leader 键",
 	ShortcutFind:                            "查找终端历史",
 	ShortcutFilesPath:                       "编辑文件面板路径",
 	ShortcutCopy:                            "复制",

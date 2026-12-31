@@ -771,6 +771,8 @@ type Messages struct {
 	ShortcutsGlobalUnsupported           string
 	ShortcutsGlobalRegisterFailedFmt     string
 	ShortcutCommandPalette               string
+	ShortcutRenameTab                    string
+	ShortcutLeader                       string
 	ShortcutFind                         string
 	ShortcutFilesPath                    string
 	ShortcutCopy                         string
