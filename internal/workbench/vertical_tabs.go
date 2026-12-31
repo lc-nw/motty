@@ -223,7 +223,7 @@ func (state *State) verticalTabsReserve(size gfx.Size) float32 {
 // it beside the workspace. The window bar centres the session's name over what
 // is left of the bar, so it needs the column even before a session exists.
 func (state *State) verticalTabsColumn(size gfx.Size) float32 {
-	if state.tabOrientation != tabsVertical {
+	if state.tabOrientation != tabsVertical || state.fullscreenChromeHidden() {
 		return 0
 	}
 	if state.verticalTabs.autoHide {
@@ -402,7 +402,7 @@ func verticalTabsKeyboardFocused(canvas *gfx.Canvas) bool {
 // below it; keyboard focus goes straight to the sidebar's controls.
 func (state *State) declareVerticalTabsOverlay() {
 	view := &state.verticalTabs
-	if !state.sessionNavigationFolded() || !view.autoHide {
+	if !state.sessionNavigationFolded() || !view.autoHide || state.fullscreenChromeHidden() {
 		return
 	}
 	page := ui.PageBounds()

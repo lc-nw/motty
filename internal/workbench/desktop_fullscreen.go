@@ -178,6 +178,8 @@ func (state *State) SetWindowFullscreen(fullscreen bool) {
 		session.desk.fullscreen = true
 		session.desk.span = state.winChrome.spanMonitors
 	}
+	state.fitTerminals()
+	state.fitSFTP(state.viewport)
 	if state.options.Invalidate != nil {
 		state.options.Invalidate()
 	}

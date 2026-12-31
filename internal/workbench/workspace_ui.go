@@ -43,6 +43,9 @@ func (state *State) toolbarDockContentBounds(size gfx.Size, includeTerminal bool
 
 func (layout toolbarLayout) contentBounds(size gfx.Size, includeTerminal bool) gfx.Rect {
 	state := layout.State
+	if state.fullscreenChromeHidden() {
+		return gfx.Rect{Width: size.Width, Height: size.Height}
+	}
 	bounds := layout.frame(size, includeTerminal)
 	if includeTerminal {
 		// The session manager and the multiplexer panel stand on the edges their
@@ -76,6 +79,9 @@ func (layout toolbarLayout) frame(size gfx.Size, includeTerminal bool) gfx.Rect 
 }
 
 func (state *State) fullWorkspacePixelBounds(size gfx.Size) gfx.Rect {
+	if state.fullscreenChromeHidden() {
+		return gfx.Rect{Width: size.Width, Height: size.Height}
+	}
 	left := state.verticalTabsReserve(size)
 	bounds := gfx.Rect{X: left, Y: windowBarHeight, Width: max(size.Width-left, 0), Height: max(size.Height-windowBarHeight, 0)}
 	// A bottom command bar lives in the content area's lowest strip, so the
@@ -89,6 +95,9 @@ func (state *State) fullWorkspacePixelBounds(size gfx.Size) gfx.Rect {
 }
 
 func (state *State) terminalSideRailBounds(size gfx.Size) (gfx.Rect, bool) {
+	if state.fullscreenChromeHidden() {
+		return gfx.Rect{}, false
+	}
 	if _, ok := state.terminalSideRailSession(); !ok {
 		return gfx.Rect{}, false
 	}
@@ -120,6 +129,9 @@ func (state *State) workspaceBoundsAboveLogs(workspaceID layoutcore.WorkspaceID,
 }
 
 func (state *State) workspaceBoundsAboveLogsIn(workspaceID layoutcore.WorkspaceID, bounds gfx.Rect) gfx.Rect {
+	if state.fullscreenChromeHidden() {
+		return bounds
+	}
 	if state.workspaceManaged(workspaceID) {
 		reserve := workspaceHeaderHeight
 		if state.workspaceTabbed(workspaceID) && !state.deck.PaneMaximized(workspaceID) {
@@ -185,9 +197,15 @@ func (state *State) declareWorkspacePanes() {
 		state.sessionBodies[index].declared = false
 	}
 	frame := state.workspacePixelBounds(state.viewport)
-	state.declareWorkspaceHeader(state.viewport)
-	state.declareWorkspacePaneTabs(frame)
-	state.declareWorkspaceFocusTabs(frame)
+	if state.fullscreenChromeHidden() {
+		state.workspaceHeaderPlan, state.workspaceHeaderSlots = workspaceHeaderPlan{}, workspaceHeaderPaint{}
+		state.workspacePaneTabsBox = ui.Box{}
+		state.focusTabs.bounds = [layoutcore.MaxPanes]gfx.Rect{}
+	} else {
+		state.declareWorkspaceHeader(state.viewport)
+		state.declareWorkspacePaneTabs(frame)
+		state.declareWorkspaceFocusTabs(frame)
+	}
 	ui.Part(terminalWorkspacePart)
 	ui.Stack().Absolute().Left(frame.X).Top(frame.Y).Width(frame.Width).Height(frame.Height).Clip().Children(func() {
 		if len(state.panes) == 0 {

@@ -1,0 +1,27 @@
+diff --git a/internal/platform/darwin/native.m b/internal/platform/darwin/native.m
+index 3570297..0d53e32 100644
+--- a/internal/platform/darwin/native.m
++++ b/internal/platform/darwin/native.m
+@@ -2357,8 +2357,13 @@ - (void)keyDown:(NSEvent *)event {
+     NSString *characters = viva_key_characters(event);
+ 	BOOL control = (event.modifierFlags & NSEventModifierFlagControl) != 0;
+ 	BOOL command = (event.modifierFlags & NSEventModifierFlagCommand) != 0;
++	BOOL alt = (event.modifierFlags & NSEventModifierFlagOption) != 0;
+ 	int shortcutKey = characters.length == 0 ? 0 : viva_terminal_key_code([characters characterAtIndex:0]);
+-    if (_textInputEnabled && !_hasMarkedText && !control && !command &&
++    // A terminal that sends Option as Meta wants every Option chord raw.
++    // Letting the input method interpret one turns dead keys (Option+E, Option+N,
++    // ...) into a composition that never reaches the application.
++    if (!(_textTerminal && alt && _textAltSendsEscape) &&
++        _textInputEnabled && !_hasMarkedText && !control && !command &&
+         shortcutKey == 0 && characters.length > 0 && _keyEventsEnabled && _callbackHandle != 0) {
+         NSString *typed = event.characters;
+         NSRange replacement = NSMakeRange(NSNotFound, 0);
+@@ -2390,7 +2395,6 @@ - (void)keyDown:(NSEvent *)event {
+                 viva_modifier_flags(event.modifierFlags), event.isARepeat ? 1 : 0, base.bytes, base.length)) {
+             return;
+         }
+-        BOOL alt = (event.modifierFlags & NSEventModifierFlagOption) != 0;
+         viva_key_event_count++;
+         if (_textTerminal && (_textKeyReleases || (alt && _textAltSendsEscape))) {
+             if (_textKeyReleases) {

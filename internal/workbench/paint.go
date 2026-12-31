@@ -407,15 +407,24 @@ func (state *State) Paint(canvas *gfx.Canvas, size gfx.Size) {
 		state.verticalTabs.slotRect = state.verticalTabs.slot.Rect()
 	}
 	workspaceSlot := chrome.workspaceSlot
-	state.paintWindowBarParts(canvas, geometry.area)
-	state.paintWindowBarScrollbar(canvas)
-	if chrome.lockup != (ui.Box{}) {
-		state.paintLockup(canvas, chrome.lockup.Rect())
+	hiddenChrome := state.fullscreenChromeHidden()
+	if !hiddenChrome {
+		state.paintWindowBarParts(canvas, geometry.area)
+		state.paintWindowBarScrollbar(canvas)
+		if chrome.lockup != (ui.Box{}) {
+			state.paintLockup(canvas, chrome.lockup.Rect())
+		}
 	}
 
 	if terminal {
 		state.paintWorkspacePanes(canvas, size)
-		state.paintWorkspaceSideRail(canvas, size)
+		if hiddenChrome {
+			for index := range state.sessions {
+				state.clearTerminalRail(&state.sessions[index])
+			}
+		} else {
+			state.paintWorkspaceSideRail(canvas, size)
+		}
 		// Assistant popovers may intentionally extend to the window edge; paint
 		// the rail first so they can remain above it and nothing is clipped.
 		state.paintAIPanel(canvas, size)
@@ -447,12 +456,15 @@ func (state *State) Paint(canvas *gfx.Canvas, size gfx.Size) {
 	if !terminal {
 		state.paintToolbarDockSide(canvas, size)
 	}
-	state.paintToolbarDockBottom(canvas)
+	if !hiddenChrome {
+		state.paintToolbarDockBottom(canvas)
+	}
 	viewport := state.windowRect()
+	topChrome := state.chromeTopHeight()
 	if !state.sidePanelDetached(sidePanelAssistant) {
 		state.paintAITargetSelect(canvas, aiTargetSelectFrame{
 			window: viewport,
-			area:   gfx.Rect{Y: windowBarHeight, Width: state.viewport.Width, Height: max(state.viewport.Height-windowBarHeight, 0)},
+			area:   gfx.Rect{Y: topChrome, Width: state.viewport.Width, Height: max(state.viewport.Height-topChrome, 0)},
 			drawer: !state.aiDocked(state.deck.ActiveWorkspace(), state.viewport),
 		}, &state.popups)
 	}
@@ -475,7 +487,7 @@ func (state *State) Paint(canvas *gfx.Canvas, size gfx.Size) {
 	if _, formatting := canvas.Hovered().In(hitNoteFormats); !formatting && canvas.Hovered() != hitTransferCenter && !sftpTooltipActive && !state.hostDetail.suppressesTooltip() {
 		state.tooltip.Paint(canvas, state.Theme(), viewport, components.TooltipOptions{Layer: tooltipLayer, SideOffset: tooltipGap, SideOf: tooltipSide}, components.HoverTooltipDelay)
 	}
-	state.fileNotices.paintAt(canvas, state.Theme(), gfx.Rect{Y: windowBarHeight, Width: size.Width, Height: max(size.Height-windowBarHeight, 0)}, state.toastPlacement.position())
+	state.fileNotices.paintAt(canvas, state.Theme(), gfx.Rect{Y: topChrome, Width: size.Width, Height: max(size.Height-topChrome, 0)}, state.toastPlacement.position())
 	if !state.workspaceTemplateFocusPending.IsZero() {
 		if state.activeSection == sectionWorkspaces && state.modal == modalNone {
 			canvas.RequestFocus(state.workspaceTemplateFocusPending)
@@ -1103,6 +1115,9 @@ func (state *State) declareShell() {
 		root.Background(state.windowFrameColor())
 	}
 	root.Children(func() {
+		if state.fullscreenChromeHidden() {
+			return
+		}
 		state.declareWindowBar(&chrome.bar, false, chrome.shellBackdrop, chrome.shellGeometry, chrome.shellScroll)
 		if chrome.shellFullPage {
 			if state.verticalTabsInRail() && !state.verticalTabs.autoHide {
@@ -1184,8 +1199,10 @@ func (state *State) declareShell() {
 	// The bottom strip and each side rail are containers of this page too, at
 	// the outer bands their reserves keep free. Their tools are painted by the
 	// window after the page, into the slots these declarations leave.
-	state.declareToolbarDockBottom()
-	state.declareToolbarDockSides()
+	if !state.fullscreenChromeHidden() {
+		state.declareToolbarDockBottom()
+		state.declareToolbarDockSides()
+	}
 	state.declareTransferCenter()
 	if !chrome.shellFullPage && state.activeSection == sectionSettings {
 		state.declareSettingsWorkspace(cardRadius)

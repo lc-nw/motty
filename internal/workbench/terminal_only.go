@@ -257,7 +257,7 @@ func (state *State) navigationRailShown() bool {
 
 // navigationRailWidth is the width of the sidebar laid out by the shell.
 func (state *State) navigationRailWidth() float32 {
-	if !state.navigationRailShown() {
+	if !state.navigationRailShown() || state.fullscreenChromeHidden() {
 		return 0
 	}
 	if state.tabOrientation == tabsVertical {

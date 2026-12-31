@@ -368,6 +368,9 @@ func (state *State) toolbarDockSideReserveFor(left, includeTerminal bool) float3
 
 func (layout toolbarLayout) sideReserve(left, includeTerminal bool) float32 {
 	state := layout.State
+	if state.fullscreenChromeHidden() {
+		return 0
+	}
 	terminal, _ := state.terminalToolbarSession()
 	if (terminal == nil || terminal == layout.desktop) && state.noteSidebarVisible() && !layout.desktopHasNotesToggle() && (state.terminalToolbarPosition == terminalToolbarLeft) == left {
 		return state.terminalToolbarMetrics().railExtent
@@ -619,6 +622,9 @@ func (state *State) toolbarDockBottomReserve(includeTerminal bool) float32 {
 
 func (layout toolbarLayout) bottomReserve(includeTerminal bool) float32 {
 	state := layout.State
+	if state.fullscreenChromeHidden() {
+		return 0
+	}
 	session, active := layout.railSession()
 	notesFallback := session == nil && state.noteSidebarVisible() && !layout.desktopHasNotesToggle()
 	for _, entry := range state.toolbars.dock {
