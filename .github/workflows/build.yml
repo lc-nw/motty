@@ -1,14 +1,15 @@
-# Manual cloud build for this fork: compiles Motty on GitHub-hosted runners and
-# uploads the result as a workflow artifact. Nothing is published.
+# Manual cloud build for this fork: compiles Motty for macOS 15 on Apple Silicon
+# (M-series, arm64) on a GitHub-hosted runner and uploads the result as a
+# workflow artifact. Nothing is published.
 #
-#   Actions -> "Build Motty" -> Run workflow.
-#     mode: package = official viva packages (unsigned, no release secrets)
+#   Actions -> "Build Motty (macOS 15 arm64)" -> Run workflow.
+#     mode: package = official viva packages (Motty.app + zip, unsigned)
 #           binary  = single executable from `viva build`
 #
 # Motty builds against a sibling Viva checkout (go.mod has
 # `replace github.com/vivaui/viva => ../viva`), so both repositories are checked
 # out side by side. VIVA_REF matches the commit upstream's tests.yml uses.
-name: Build Motty
+name: Build Motty (macOS 15 arm64)
 
 on:
   workflow_dispatch:
@@ -34,35 +35,9 @@ concurrency:
 
 jobs:
   build:
-    name: ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
+    name: macOS 15 arm64
+    runs-on: macos-15
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Linux amd64
-            os: ubuntu-24.04
-            target: linux
-            arch: amd64
-            formats: tar.gz
-            extra: ""
-          - name: macOS arm64
-            os: macos-15
-            target: darwin
-            arch: arm64
-            formats: app,zip
-            extra: ""
-          - name: Windows amd64
-            os: windows-2022
-            target: windows
-            arch: amd64
-            formats: zip
-            extra: >-
-              --file internal/localshell/conpty/LICENSE.txt=conpty/LICENSE.txt
-              --file internal/localshell/conpty/x64/arm64/OpenConsole.exe=conpty/x64/arm64/OpenConsole.exe
-              --file internal/localshell/conpty/x64/conpty.dll=conpty/x64/conpty.dll
-              --file internal/localshell/conpty/x64/x64/OpenConsole.exe=conpty/x64/x64/OpenConsole.exe
     steps:
       - name: Check out Motty
         uses: actions/checkout@v7
@@ -84,17 +59,14 @@ jobs:
             motty/go.sum
             viva/go.sum
 
-      - name: Build packages
+      - name: Build package
         if: inputs.mode == 'package'
         shell: bash
         working-directory: viva
-        env:
-          EXTRA: ${{ matrix.extra }}
         run: |
           set -euo pipefail
           go run ./cmd/viva package -C ../motty \
-            --target "${{ matrix.target }}" --arch "${{ matrix.arch }}" \
-            --format "${{ matrix.formats }}" $EXTRA
+            --target darwin --arch arm64 --format app,zip
 
       - name: Build executable
         if: inputs.mode == 'binary'
@@ -102,18 +74,15 @@ jobs:
         working-directory: viva
         run: |
           set -euo pipefail
-          ext=""
-          if [ "${{ matrix.target }}" = windows ]; then ext=".exe"; fi
           mkdir -p "$GITHUB_WORKSPACE/dist"
           go run ./cmd/viva build -C ../motty \
-            --target "${{ matrix.target }}" --arch "${{ matrix.arch }}" \
-            -o "$GITHUB_WORKSPACE/dist/motty$ext"
+            --target darwin --arch arm64 -o "$GITHUB_WORKSPACE/dist/motty"
 
       - name: Upload packages
         if: inputs.mode == 'package'
         uses: actions/upload-artifact@v4
         with:
-          name: motty-${{ matrix.target }}-${{ matrix.arch }}-package
+          name: motty-darwin-arm64-package
           path: motty/build/dist
           if-no-files-found: error
 
@@ -121,6 +90,6 @@ jobs:
         if: inputs.mode == 'binary'
         uses: actions/upload-artifact@v4
         with:
-          name: motty-${{ matrix.target }}-${{ matrix.arch }}-binary
+          name: motty-darwin-arm64-binary
           path: dist
           if-no-files-found: error
