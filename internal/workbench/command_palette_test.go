@@ -1,6 +1,7 @@
 package workbench
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
 	"motty/internal/fuzzy"
+	layoutcore "motty/internal/workspace"
 )
 
 // clickCommandPaletteClose paints the open palette and clicks the dialog's close
@@ -54,6 +56,45 @@ func commandPaletteRow(t testing.TB, state *State, target gfx.ID) int {
 	}
 	t.Fatalf("command palette target %d is not listed", target)
 	return -1
+}
+
+func TestCommandPaletteNamesLocalSessionsAfterHost(t *testing.T) {
+	_, options := newWorld(t)
+	state := newTestState(t, options)
+	state.activeSection = sectionTerminal
+	for index, mention := range []string{"本机", "本机-2"} {
+		id, pane, err := state.deck.Create(state.messages.LocalTerminalTitle)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sessionID := uint32(index + 1)
+		if err := state.deck.Bind(id, pane, layoutcore.SessionID(sessionID)); err != nil {
+			t.Fatal(err)
+		}
+		state.sessions = append(state.sessions, Session{
+			ID:      sessionID,
+			HostID:  localHostID,
+			Title:   state.messages.LocalTerminalTitle,
+			Mention: mention,
+		})
+	}
+	state.openCommandPalette()
+	for index, name := range []string{"test-host.local", "test-host.local-2"} {
+		expected := fmt.Sprintf(state.messages.CommandSwitchSessionFmt, name)
+		found := false
+		target := hitCommandSessionList.At(index + 1)
+		for _, entry := range state.commandPalette.entries {
+			if entry.target == target {
+				if entry.label != expected || entry.primary != name {
+					t.Fatalf("local session %d row = %q / %q, want %q", index+1, entry.label, entry.primary, expected)
+				}
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("palette has no switch row for local session %d", index+1)
+		}
+	}
 }
 
 func setCommandPaletteQuery(state *State, query string) []string {
