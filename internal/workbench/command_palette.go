@@ -13,7 +13,6 @@ import (
 	"github.com/vivaui/viva/ui"
 
 	"motty/internal/fuzzy"
-	layoutcore "motty/internal/workspace"
 )
 
 // commandPaletteHits is the place of the controls this file paints.
@@ -351,10 +350,9 @@ func (state *State) rebuildCommandPalette() {
 	}
 	for index := range state.sessions {
 		session := &state.sessions[index]
-		title := state.switchSessionTitle(session)
-		palette.addSwitch(fmt.Sprintf(messages.CommandSwitchSessionFmt, title), hitCommandSessionList.At(int(session.ID)))
+		palette.addSwitch(fmt.Sprintf(messages.CommandSwitchSessionFmt, session.Title), hitCommandSessionList.At(int(session.ID)))
 		entry := &palette.entries[len(palette.entries)-1]
-		entry.primary = title
+		entry.primary = session.Title
 		if host, ok := state.hostByID(session.HostID); ok {
 			entry.setHostNotes(host.Notes)
 		} else {
@@ -365,35 +363,6 @@ func (state *State) rebuildCommandPalette() {
 	palette.query = ""
 	palette.filtered = false
 	state.refreshCommandPalette()
-}
-
-// switchSessionTitle is the name a「切换到」row shows for a session: the tab's
-// own visible title when the session fills its tab, so a local shell shows this
-// computer's name (or the foreground SSH destination) and a renamed tab keeps
-// its name instead of the generic 「本机」.
-func (state *State) switchSessionTitle(session *Session) string {
-	if session == nil {
-		return ""
-	}
-	if session.isLocal() {
-		if workspaceID, _, ok := state.deck.PaneForSession(layoutcore.SessionID(session.ID)); ok && len(state.deck.Panes(workspaceID, nil)) == 1 {
-			for _, workspace := range state.deck.Workspaces(nil) {
-				if workspace.ID == workspaceID {
-					if label := state.tabLabel(workspace); label != "" {
-						return label
-					}
-					break
-				}
-			}
-		}
-		if host := session.foreground.sshHost; host != "" {
-			return host
-		}
-		if label := localTabHostTitle(session); label != "" {
-			return label
-		}
-	}
-	return session.Title
 }
 
 func (palette *commandPalette) add(label string, target gfx.ID) {

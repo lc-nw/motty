@@ -60,12 +60,12 @@ func TestLocalSSHLabelFollowsForegroundWithoutRenaming(t *testing.T) {
 	}
 	// The shell echoed the command before OpenSSH was the foreground job.
 	state.syncLocalForeground(session, true, false)
-	check("test-host.local")
+	check("Local")
 	shell.args = []string{"ssh", "test-tx"}
 	now += foregroundProbeGap
 	state.syncLocalForeground(session, false, false)
 	check("test-tx")
-	if state.tabBaseLabel(activeTab(state)) != "test-host.local" {
+	if state.tabBaseLabel(activeTab(state)) != "Local" {
 		t.Fatal("temporary SSH destination leaked into the rename or save name")
 	}
 	session.term.triggerTitle = "Deploy"
@@ -83,7 +83,7 @@ func TestLocalSSHLabelFollowsForegroundWithoutRenaming(t *testing.T) {
 	shell.args = []string{"bash"}
 	now += foregroundProbeGap
 	state.syncLocalForeground(session, true, false)
-	check("test-host.local")
+	check("Local")
 	shell.args = []string{"ssh", "other"}
 	now += foregroundProbeGap
 	state.syncLocalForeground(session, true, false)

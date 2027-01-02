@@ -80,8 +80,6 @@ func (state *State) multiHostTabLabel(workspace layoutcore.WorkspaceInfo) string
 			key.localShell = session.host.localShell
 			if host := session.foreground.sshHost; host != "" {
 				key.address, name = host, host
-			} else if local := localTabHostTitle(session); local != "" {
-				name = local
 			}
 		} else if session.HostID == 0 {
 			key.address, key.protocol = session.Address, session.dialedProtocol
@@ -157,51 +155,6 @@ func (state *State) foregroundTabName(workspace layoutcore.WorkspaceInfo) string
 	return ""
 }
 
-// localTabHostName names this computer: the title a local shell tab shows
-// until a foreground SSH connection or agent takes over.
-func localTabHostName(session *Session) string {
-	if session == nil || !session.isLocal() {
-		return ""
-	}
-	if name := strings.TrimSpace(session.host.Address); name != "" {
-		return name
-	}
-	name, _ := localMachineName()
-	return strings.TrimSpace(name)
-}
-
-// localTabHostTitle is localTabHostName with the unique number a second local
-// terminal already carries in its @ name, so two local shells on this computer
-// stay distinguishable in the tab strip and the command palette.
-func localTabHostTitle(session *Session) string {
-	base := localTabHostName(session)
-	if base == "" {
-		return ""
-	}
-	return base + mentionNumberSuffix(session)
-}
-
-func mentionNumberSuffix(session *Session) string {
-	if session == nil {
-		return ""
-	}
-	mention := strings.TrimSpace(session.Mention)
-	index := strings.LastIndexByte(mention, '-')
-	if index < 0 || index == len(mention)-1 {
-		return ""
-	}
-	digits := mention[index+1:]
-	for _, r := range digits {
-		if r < '0' || r > '9' {
-			return ""
-		}
-	}
-	if digits[0] == '0' || digits == "1" {
-		return ""
-	}
-	return "-" + digits
-}
-
 // Renaming and saving start from tabBaseLabel so a foreground program
 // never becomes the tab's own name.
 func (state *State) tabBaseLabel(workspace layoutcore.WorkspaceInfo) string {
@@ -211,13 +164,6 @@ func (state *State) tabBaseLabel(workspace layoutcore.WorkspaceInfo) string {
 		}
 	}
 	if state.tabTitleMode == tabTitleConnection || state.tabTitleMode == "" || workspace.Named {
-		if !workspace.Named && workspace.PaneCount == 1 && state.workspaceTitleAutomatic(workspace) {
-			if session := state.tabSession(workspace); session != nil && session.isLocal() {
-				if name := localTabHostTitle(session); name != "" {
-					return name
-				}
-			}
-		}
 		return workspace.Title
 	}
 	session := state.tabSession(workspace)
