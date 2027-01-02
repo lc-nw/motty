@@ -315,3 +315,18 @@ func TestCommandPaletteAndConnectPickerSearchHostNotes(t *testing.T) {
 		}
 	}
 }
+
+// A「切换到」row is found by a word in the notes of the host its session is
+// connected to, by text and by pinyin, and ranks ahead of its other matches.
+func TestCommandPaletteSwitchRowsSearchHostNotes(t *testing.T) {
+	_, options := newWorld(t)
+	state := newTestState(t, options)
+	host := addStreamHost(state, Host{Label: "web-01", Address: "192.0.2.87", User: "tester", Notes: "重庆备用节点"})
+	state.sessions = append(state.sessions, Session{ID: 7, HostID: host.ID, Title: host.Label, host: host})
+	state.openCommandPalette()
+	for _, query := range []string{"备用", "cq"} {
+		if got := setCommandPaletteQuery(state, query); len(got) == 0 || got[0] != host.Label {
+			t.Fatalf("palette search %q listed %v, want the switch row %q first", query, got, host.Label)
+		}
+	}
+}

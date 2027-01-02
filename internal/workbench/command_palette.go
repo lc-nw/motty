@@ -353,7 +353,13 @@ func (state *State) rebuildCommandPalette() {
 		session := &state.sessions[index]
 		title := state.switchSessionTitle(session)
 		palette.addSwitch(fmt.Sprintf(messages.CommandSwitchSessionFmt, title), hitCommandSessionList.At(int(session.ID)))
-		palette.entries[len(palette.entries)-1].primary = title
+		entry := &palette.entries[len(palette.entries)-1]
+		entry.primary = title
+		if host, ok := state.hostByID(session.HostID); ok {
+			entry.setHostNotes(host.Notes)
+		} else {
+			entry.setHostNotes(session.host.Notes)
+		}
 	}
 	palette.rawQuery = ""
 	palette.query = ""
