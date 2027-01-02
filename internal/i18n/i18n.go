@@ -773,6 +773,7 @@ type Messages struct {
 	ShortcutCommandPalette               string
 	ShortcutRenameTab                    string
 	ShortcutLeader                       string
+	ShortcutToggleFullscreen             string
 	ShortcutFind                         string
 	ShortcutFilesPath                    string
 	ShortcutCopy                         string

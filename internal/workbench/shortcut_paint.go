@@ -21,6 +21,8 @@ func (state *State) shortcutActionLabel(action shortcutAction) string {
 		return messages.ShortcutRenameTab
 	case shortcutLeader:
 		return messages.ShortcutLeader
+	case shortcutToggleFullscreen:
+		return messages.ShortcutToggleFullscreen
 	case shortcutCopy:
 		return messages.ShortcutCopy
 	case shortcutCut:

@@ -956,6 +956,7 @@ var ChineseMessages = Messages{
 	ShortcutCommandPalette:                  "打开命令面板",
 	ShortcutRenameTab:                       "重命名标签页",
 	ShortcutLeader:                          "Leader 键",
+	ShortcutToggleFullscreen:                "切换全屏",
 	ShortcutFind:                            "查找终端历史",
 	ShortcutFilesPath:                       "编辑文件面板路径",
 	ShortcutCopy:                            "复制",

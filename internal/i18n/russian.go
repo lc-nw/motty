@@ -4801,6 +4801,7 @@ var russianMessages = Messages{
 	ShortcutCommandPalette:                  "Открыть командную палитру",
 	ShortcutRenameTab:                       "Переименовать вкладку",
 	ShortcutLeader:                          "Клавиша Leader",
+	ShortcutToggleFullscreen:                "Переключить полноэкранный режим",
 	ShortcutFind:                            "Найти в истории терминала",
 	ShortcutFilesPath:                       "Изменить путь на файловой панели",
 	ShortcutCopy:                            "Копировать",

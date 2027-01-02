@@ -956,6 +956,7 @@ var TraditionalMessages = Messages{
 	ShortcutCommandPalette:                  "開啟指令面板",
 	ShortcutRenameTab:                       "重新命名分頁",
 	ShortcutLeader:                          "Leader 鍵",
+	ShortcutToggleFullscreen:                "切換全螢幕",
 	ShortcutFind:                            "查詢終端機歷史",
 	ShortcutFilesPath:                       "編輯檔案面板路徑",
 	ShortcutCopy:                            "複製",

@@ -229,6 +229,23 @@ func (state *State) toggleDesktopFullscreen(session *Session) {
 	}
 }
 
+// toggleFullscreenShortcut toggles fullscreen from the keyboard: a remote
+// desktop page enters or leaves its own fullscreen page, every other page
+// toggles the native window fullscreen.
+func (state *State) toggleFullscreenShortcut() {
+	if session, ok := state.sessionByIDPointer(state.activeSessionID); ok && session.desk != nil && state.activeSection == sectionTerminal {
+		state.toggleDesktopFullscreen(session)
+		return
+	}
+	if state.winChrome.setFullscreen == nil {
+		state.showActionError(state.messages.ShortcutToggleFullscreen, state.messages.Desktop.FullscreenUnavailable)
+		return
+	}
+	if err := state.winChrome.setFullscreen(!state.winChrome.fullscreen); err != nil {
+		state.showActionFailure(state.messages.ShortcutToggleFullscreen, err, fmt.Sprintf(state.messages.Desktop.FullscreenFailedFmt, err))
+	}
+}
+
 // requestDesktopFullscreen asks the window to enter or leave fullscreen. A host
 // that uses all monitors enters it over every one of them when the server takes
 // that many monitors and the window can cover them; otherwise over the one it is

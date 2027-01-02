@@ -956,6 +956,7 @@ var EnglishMessages = Messages{
 	ShortcutCommandPalette:                  "Open command palette",
 	ShortcutRenameTab:                       "Rename tab",
 	ShortcutLeader:                          "Leader key",
+	ShortcutToggleFullscreen:                "Toggle fullscreen",
 	ShortcutFind:                            "Find terminal history",
 	ShortcutFilesPath:                       "Edit file panel path",
 	ShortcutCopy:                            "Copy",

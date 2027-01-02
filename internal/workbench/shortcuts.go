@@ -64,6 +64,7 @@ const (
 	shortcutAddSelectionToAI
 	shortcutRenameTab
 	shortcutLeader
+	shortcutToggleFullscreen
 	shortcutActionCount
 )
 
@@ -509,6 +510,8 @@ func (action shortcutAction) String() string {
 		return "rename_tab"
 	case shortcutLeader:
 		return "leader"
+	case shortcutToggleFullscreen:
+		return "toggle_fullscreen"
 	default:
 		return ""
 	}
@@ -1394,6 +1397,8 @@ func (state *State) executeShortcut(action shortcutAction) gfx.EventResult {
 		}
 	case shortcutLeader:
 		state.beginLeader()
+	case shortcutToggleFullscreen:
+		state.toggleFullscreenShortcut()
 	}
 	return result
 }

@@ -633,6 +633,32 @@ func TestSettingsShortcutOpensSettings(t *testing.T) {
 	}
 }
 
+func TestToggleFullscreenShortcut(t *testing.T) {
+	state := newTestState(t, freshOptions(t))
+	var calls []bool
+	state.SetFullscreenControl(func(on bool) error {
+		calls = append(calls, on)
+		state.SetWindowFullscreen(on)
+		return nil
+	})
+	// Find owns Command+F by default, so the toggle takes the chord only once
+	// Find is unbound, as the settings page requires.
+	state.shortcuts.unbind(shortcutFind)
+	chord := keymap.Chord{Modifiers: keymap.Primary, Char: 'f'}
+	if conflict, ok := state.shortcuts.bind(shortcutToggleFullscreen, chord); !ok {
+		t.Fatalf("binding toggle fullscreen failed, conflict with %v", conflict)
+	}
+	for press, want := range []bool{true, false} {
+		result := state.Shortcut(gfx.KeyEvent{Modifiers: chord.Modifiers, Text: string([]byte{chord.Char})})
+		if !result.Handled {
+			t.Fatalf("toggle fullscreen press %d was not handled", press+1)
+		}
+		if len(calls) != press+1 || calls[press] != want {
+			t.Fatalf("fullscreen calls = %v, want %v", calls, want)
+		}
+	}
+}
+
 func TestSettingsShortcutInTerminalDoesNotSendKey(t *testing.T) {
 	state, _, _, shell := liveSession(t)
 	chord := state.shortcuts.chords.Chord(shortcutSettings)
