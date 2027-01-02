@@ -85,9 +85,6 @@ func (state *State) leaderShortcut(event gfx.KeyEvent, chord keymap.Chord) (gfx.
 
 // leaderCommandKey runs the command a key names in the leader table:
 //
-//	t          new tab
-//	x / X      close pane / close tab
-//	e / r      previous / next tab
 //	- / =      split vertical / horizontal
 //	z          toggle pane zoom
 //	g          choose a pane by its letter in leaderPaneOrder
@@ -108,18 +105,6 @@ func (state *State) leaderCommandKey(chord keymap.Chord, now time.Duration) (gfx
 	action := shortcutNone
 	mode := leaderModeNone
 	switch chord.Char {
-	case 't':
-		action = shortcutNewTab
-	case 'x':
-		if shift {
-			action = shortcutCloseTab
-		} else {
-			action = shortcutPaneClose
-		}
-	case 'e':
-		action = shortcutPreviousTab
-	case 'r':
-		action = shortcutNextTab
 	case '-':
 		action = shortcutPaneSplitVertical
 	case '=':
