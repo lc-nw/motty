@@ -1045,16 +1045,6 @@ func (state *State) eachSettingsEntryWithAI(settings *aiSettings, add func(setti
 	tab = settingsTabNone
 
 	about := m.About
-	if !updatesManagedByServer() {
-		rowSearch(settingsUpdates, tools.GeneralUpdateSource, "", "CNB 镜像 鏡像")
-		row(settingsUpdates, tools.GeneralUpdateStartup, tools.GeneralUpdateStartupDescription)
-		if state.supportsInPlaceUpdate() {
-			row(settingsUpdates, tools.GeneralUpdateAutoDownload, tools.GeneralUpdateAutoDownloadDescription)
-		}
-		rowSearch(settingsUpdates, tools.GeneralUpdate, "", "GitHub Releases dl.motty.page")
-	}
-	group(settingsUpdates, tools.ChangelogTitle, tools.ChangelogTitle, "")
-
 	facts := aboutFacts()
 	// The copy row heads the page, above the facts it copies.
 	group(settingsAbout, about.InfoTitle, about.CopyRow, "")

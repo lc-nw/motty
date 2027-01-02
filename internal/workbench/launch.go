@@ -1,13 +1,10 @@
 package workbench
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"motty/internal/ftpclient"
 	"net"
-	"net/http"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,7 +13,6 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/netclient"
 	"motty/internal/update"
 )
 
@@ -733,53 +729,6 @@ func (state *State) paintTrayIconSetting(page *settingsPage) {
 	page.toggleRow(m.GeneralTrayIcon, hint, !state.trayIconOff, hitSettingsTrayIconToggle)
 }
 
-// paintUpdatesSettings paints the Updates category: the rows that choose where
-// checks go, whether they run at startup, and run one now, then the changelog.
-func (state *State) paintUpdatesSettings(page *settingsPage) {
-	page.groups(func() {
-		if !updatesManagedByServer() {
-			page.group("", func() {
-				state.paintUpdateRows(page)
-			})
-		}
-		state.paintChangelog(page)
-	})
-}
-
-// paintUpdateRows declares the update controls as rows of a settings card. They
-// are the Updates page's.
-func (state *State) paintUpdateRows(page *settingsPage) {
-	if updatesManagedByServer() {
-		// The deployment that serves this page carries its version; the desktop
-		// application's release feed is not something it can install from.
-		return
-	}
-	m := state.messages.Tools
-	settingsChoiceRow(page, m.GeneralUpdateSource, "", &state.update.source, settingsUpdateSourceChoices[:], state.settingsUpdateSourceLabel, state.changeUpdateSource, nil)
-	page.toggleRow(m.GeneralUpdateStartup, m.GeneralUpdateStartupDescription, state.updateAtStart, hitSettingsUpdateStartToggle)
-	if state.supportsInPlaceUpdate() {
-		page.toggleRow(m.GeneralUpdateAutoDownload, m.GeneralUpdateAutoDownloadDescription, state.updateAutoDownload, hitSettingsUpdateAutoDownloadToggle)
-	}
-	description := ""
-	if status := state.updateStatusDescription(); status != "" {
-		description = status
-	} else if state.update.text != "" {
-		description = state.update.text
-	}
-	actions := []components.ButtonAction{{ID: hitSettingsUpdateCheck, Label: m.GeneralUpdateCheck, Variant: components.ButtonDefault, Disabled: state.update.checking}}
-	if state.update.proxyFailed && !state.update.checking {
-		actions = append(actions, components.ButtonAction{ID: hitSettingsUpdateDirectRetry, Label: m.GeneralUpdateDirectRetry, Variant: components.ButtonDefault})
-	}
-	if state.update.available {
-		label := m.GeneralUpdateDownload
-		if state.canInstallUpdate() || state.canDownloadUpdate() {
-			label = m.GeneralUpdateInstall
-		}
-		actions = append(actions, components.ButtonAction{ID: hitSettingsUpdateDownload, Label: label})
-	}
-	page.actionRow(m.GeneralUpdate, description, false, actions...)
-}
-
 // paintDiagnosticsSetting is the exported report of what this copy is doing,
 // among the other General page rows about how the application runs.
 func (state *State) paintDiagnosticsSetting(page *settingsPage) {
@@ -880,22 +829,9 @@ func (state *State) openUpdateOffer() {
 	}
 }
 
-// checkForUpdates asks the release feed on a goroutine and shows the answer when
-// it comes. A check the user did not ask for stays quiet unless there is news.
-// scheduleUpdateCheck asks the feed after delay and, once that check has run,
-// arranges the next one. It is the only thing that starts a check without the
-// user; every path stops the timer before arming another.
+// scheduleUpdateCheck is a no-op: this custom build has no update checks, so
+// nothing ever asks the release feed on a timer.
 func (state *State) scheduleUpdateCheck(delay time.Duration) {
-	state.stopUpdateCheck()
-	state.update.timer = time.AfterFunc(delay, func() {
-		state.aiPost(func(state *State) {
-			if state.closed || !state.updateAtStart {
-				return
-			}
-			state.checkForUpdates(false)
-			state.scheduleUpdateCheck(state.update.every)
-		})
-	})
 }
 
 // stopUpdateCheck cancels the next automatic check.
@@ -918,111 +854,10 @@ func (state *State) retryUpdateDirect() {
 	}
 }
 
+// checkForUpdatesWithClient is a no-op: this custom build ships without
+// update checks, so the release feed is never asked and an official release
+// can never replace the customised build.
 func (state *State) checkForUpdatesWithClient(asked bool, direct bool) {
-	if state.update.checking {
-		return
-	}
-	state.update.checking = true
-	state.update.checkSerial++
-	serial := state.update.checkSerial
-	if asked {
-		state.update.text = state.messages.Tools.UpdateChecking
-	}
-	var client *http.Client
-	if direct {
-		client = netclient.DirectClient(30 * time.Second)
-	}
-	check := state.options.CheckUpdate
-	if check == nil {
-		pkg := update.PackageArchive
-		if state.options.Updater != nil {
-			pkg = state.options.Updater.Package()
-		}
-		check = func(client *http.Client) (update.Release, error) {
-			ctx, cancel := context.WithTimeout(context.Background(), update.CheckBudget)
-			defer cancel()
-			return update.CheckPackageFrom(ctx, client, runtime.GOOS, updateArch(), pkg, state.update.source)
-		}
-	}
-	go func() {
-		release, err := check(client)
-		state.aiPost(func(state *State) {
-			if state.closed || serial != state.update.checkSerial {
-				return // the window is gone, or the source changed under it
-			}
-			state.update.checking = false
-			m := state.messages.Tools
-			switch {
-			case errors.Is(err, update.ErrNoRelease):
-				state.update.proxyFailed = false
-				state.update.direct = false
-				if asked {
-					state.update.text = m.UpdateNoReleaseText
-				} else {
-					state.update.text = ""
-				}
-			case err != nil:
-				// The retry bypasses the proxy, so it is offered only beside a
-				// failure the user asked about and can read, never after a
-				// silent startup check.
-				state.update.direct = false
-				state.update.proxyFailed = asked && !direct && netclient.IsProxyFailure(err)
-				if asked {
-					state.update.text = fmt.Sprintf(m.UpdateFailedFmt, err)
-					if state.update.proxyFailed {
-						state.update.text += " " + m.GeneralUpdateDirectRetryNote
-					}
-				} else {
-					state.update.text = ""
-				}
-			case update.Newer(update.Current, release.Version):
-				state.update.proxyFailed = false
-				state.update.direct = direct
-				if run := state.currentUpdateRun(); run.version != "" && run.version != release.Version {
-					state.clearUpdateRun()
-				}
-				state.update.release, state.update.available = release, true
-				state.update.notes = updateNotes{text: release.Notes}
-				state.update.text = fmt.Sprintf(m.UpdateAvailableFmt, release.Version)
-				state.status = state.update.text
-				handled := state.maybeAutoDownloadUpdate()
-				if state.currentUpdateRun().covers(release.Version) {
-					handled = true
-				}
-				// A check the user asked for always answers; one made at startup
-				// leaves alone a version that was skipped or already downloading
-				// or downloaded in the background.
-				switch {
-				case asked:
-					if state.modal != modalUpdate {
-						state.update.offer = true
-						state.showNextPrompt()
-					}
-				case release.Version != state.update.skipped && release.Version != state.update.announced && !handled:
-					// A check nobody asked for must not take the screen: a
-					// dialog would land on whatever the user is typing. Say it
-					// once per version and let them open it.
-					state.update.announced = release.Version
-					state.announceUpdate(release.Version)
-				}
-			default:
-				state.update.proxyFailed = false
-				state.update.direct = false
-				state.update.available = false
-				if state.currentUpdateRun().version != "" {
-					state.clearUpdateRun()
-				}
-				if asked {
-					state.update.text = fmt.Sprintf(m.UpdateLatestFmt, update.Current)
-				} else {
-					state.update.text = ""
-				}
-			}
-			if state.options.Invalidate != nil {
-				state.options.Invalidate()
-			}
-		})
-	}()
 }
 
 // changeUpdateSource saves the choice and asks the new source at once. A

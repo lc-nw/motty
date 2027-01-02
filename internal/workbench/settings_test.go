@@ -415,6 +415,10 @@ func TestSettingsCategoriesAreChosenFromTheListAndStartAtTheTop(t *testing.T) {
 	var canvas gfx.Canvas
 	state.Paint(&canvas, size)
 	for category := settingsCategory(0); category < settingsCategoryCount; category++ {
+		if category == settingsUpdates {
+			// This custom build ships without the Updates category.
+			continue
+		}
 		hit, ok := hitByID(&canvas, hitSettingsCategoryList.At(int(category)))
 		if !ok {
 			t.Fatalf("category %d has no entry in the list", category)
@@ -1130,7 +1134,7 @@ func TestSettingsNavListsTheCategoriesInGroupsWithAboutAtTheFoot(t *testing.T) {
 
 	want := []settingsCategory{settingsGeneral, settingsAppearance, settingsShortcuts,
 		settingsTerminal, settingsConnection, settingsFiles,
-		settingsAssistant, settingsMCP, settingsSecurity, settingsBackup, settingsUpdates, settingsAbout}
+		settingsAssistant, settingsMCP, settingsSecurity, settingsBackup, settingsAbout}
 	var tops []float32
 	for _, category := range want {
 		hit, ok := hitByID(&canvas, hitSettingsCategoryList.At(int(category)))
@@ -1171,26 +1175,14 @@ func TestSettingsNavListsTheCategoriesInGroupsWithAboutAtTheFoot(t *testing.T) {
 	}
 }
 
-func TestSettingsNavAboutShowsTheIconInItsColorAndUpdatesShowTheTag(t *testing.T) {
+func TestSettingsNavAboutShowsTheIconInItsColor(t *testing.T) {
 	state := newTestState(t, testOptions(t))
 	state.setIconColor(iconViolet)
 	state.Click(hitSettings)
-	_, texts := paintedTexts(state)
-	if contains(texts, state.messages.About.NewVersion) {
-		t.Fatal("the new-version tag shows with no update out")
-	}
-	state.update.release.Version, state.update.available = "9.9.9", true
-	canvas, texts := paintedTexts(state)
-	if !contains(texts, state.messages.About.NewVersion) {
-		t.Fatalf("no new-version tag while an update is out: %q", texts)
-	}
-	updates, _ := hitByID(canvas, hitSettingsCategoryList.At(int(settingsUpdates)))
-	if updates.Hint != state.messages.About.NewVersion {
-		t.Fatalf("Updates's hint = %q, want the tag", updates.Hint)
-	}
+	canvas, _ := paintedTexts(state)
 	about, _ := hitByID(canvas, hitSettingsCategoryList.At(int(settingsAbout)))
 	if about.Hint != "" {
-		t.Fatalf("About's hint = %q, want none; updates are on their own page", about.Hint)
+		t.Fatalf("About's hint = %q, want none", about.Hint)
 	}
 	icon := iconViolet.previewBitmap().ID
 	drawn := false
@@ -1201,11 +1193,6 @@ func TestSettingsNavAboutShowsTheIconInItsColorAndUpdatesShowTheTag(t *testing.T
 	}
 	if !drawn {
 		t.Fatal("About does not show the icon in the chosen color")
-	}
-	// Skipping the version takes the tag away.
-	state.update.skipped = "9.9.9"
-	if _, texts = paintedTexts(state); contains(texts, state.messages.About.NewVersion) {
-		t.Fatal("the tag stays for a skipped version")
 	}
 }
 
@@ -1361,105 +1348,6 @@ func TestSettingsNavEntriesScrolledUnderTheFootTakeNoPress(t *testing.T) {
 		if about.Bounds.Y < list.Y+list.Height-0.5 {
 			t.Fatalf("query %q: About %v starts inside the list %v", query, about.Bounds, list)
 		}
-	}
-}
-
-func TestSettingsNavKeepsRoomForUpdatesNameBesideTheTag(t *testing.T) {
-	// In a real window wide enough for the column's full width, at either
-	// scale, the tag's words show beside Updates's name in every language.
-	for _, language := range []i18n.Language{i18n.English, i18n.Chinese, i18n.TraditionalChinese} {
-		for _, scale := range []float64{1, 2} {
-			for _, width := range []int{1100, 1280, 1600, 2400} {
-				state := newTestState(t, testOptions(t))
-				state.setLanguage(language)
-				state.update.release.Version, state.update.available = "9.9.9", true
-				state.Click(hitSettings)
-				var invalidator app.Invalidator
-				view, err := headless.Open(state.WindowConfig(app.Config{
-					Title: "Motty", Width: width, Height: 700, Tree: Tree(),
-					Paint: state.Paint, OnKey: state.Key, OnPointer: state.Pointer, OnScroll: state.Scroll, OnResize: state.Resize,
-					Invalidator: &invalidator,
-				}), nil, headless.Options{Scale: scale})
-				if err != nil {
-					t.Fatal(err)
-				}
-				if err := view.Settle(50*time.Millisecond, time.Second); err != nil {
-					t.Fatal(err)
-				}
-				// What is drawn, after clipping: a tag pushed out of the entry
-				// would still be among the painted texts.
-				labels := view.Snapshot().Labels
-				view.Close()
-				name, tag := false, false
-				for _, label := range labels {
-					name = name || label.Value == state.messages.Tools.CatUpdates
-					tag = tag || label.Value == state.messages.About.NewVersion
-				}
-				if !name || !tag {
-					t.Errorf("%v, %dpx at %vx: Updates's name shown %v, the tag's words shown %v", language, width, scale, name, tag)
-				}
-			}
-		}
-	}
-
-	// A column too narrow for the words shows a dot instead. Under the pointer
-	// it is Updates, whose hint names the tag in the window's tooltip, and a
-	// press on it opens Updates; Updates's name stays whole.
-	state := newTestState(t, testOptions(t))
-	state.setLanguage(i18n.English)
-	state.update.release.Version, state.update.available = "9.9.9", true
-	state.Click(hitSettings)
-	var invalidator app.Invalidator
-	view, err := headless.Open(state.WindowConfig(app.Config{
-		Title: "Motty", Width: 900, Height: 700, Tree: Tree(),
-		Paint: state.Paint, OnKey: state.Key, OnPointer: state.Pointer, OnScroll: state.Scroll, OnResize: state.Resize,
-		Invalidator: &invalidator,
-	}), nil, headless.Options{Scale: 1})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer view.Close()
-	if err := view.Settle(50*time.Millisecond, time.Second); err != nil {
-		t.Fatal(err)
-	}
-	labels := func() []string {
-		var values []string
-		for _, label := range view.Snapshot().Labels {
-			values = append(values, label.Value)
-		}
-		return values
-	}
-	if words := labels(); contains(words, state.messages.About.NewVersion) || !contains(words, state.messages.Tools.CatUpdates) {
-		t.Fatalf("the narrow column draws %q", words)
-	}
-	updates, ok := hitByIDSnapshot(view.Snapshot().Hits, hitSettingsCategoryList.At(int(settingsUpdates)))
-	if !ok || updates.Hint != state.messages.About.NewVersion {
-		t.Fatalf("Updates (found %v) has the hint %q", ok, updates.Hint)
-	}
-	var dot app.Primitive
-	for _, fill := range view.Snapshot().Primitives {
-		if fill.Color == state.pal.success && math.Abs(float64(fill.Bounds.Width-8)) < 0.5 && math.Abs(float64(fill.Bounds.Height-8)) < 0.5 {
-			dot = fill
-		}
-	}
-	if dot.Bounds.Width == 0 {
-		t.Fatal("the narrow column draws no dot")
-	}
-	x, y := dot.Bounds.X+dot.Bounds.Width/2, dot.Bounds.Y+dot.Bounds.Height/2
-	if err := view.Driver().Move(x, y); err != nil {
-		t.Fatal(err)
-	}
-	if err := view.Wait(components.HoverTooltipDelay + 100*time.Millisecond); err != nil {
-		t.Fatal(err)
-	}
-	if !contains(labels(), state.messages.About.NewVersion) {
-		t.Fatalf("resting on the dot shows no %q tooltip: %q", state.messages.About.NewVersion, labels())
-	}
-	if err := view.Driver().Click(x, y); err != nil {
-		t.Fatal(err)
-	}
-	if state.settingsCategory != settingsUpdates {
-		t.Fatalf("a press on the dot opened category %d", state.settingsCategory)
 	}
 }
 

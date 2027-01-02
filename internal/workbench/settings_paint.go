@@ -682,8 +682,6 @@ func (state *State) paintSettingsCategory(page *settingsPage) {
 		state.paintMCPSettings(page)
 	case settingsShortcuts:
 		state.paintShortcutSettings(page)
-	case settingsUpdates:
-		state.paintUpdatesSettings(page)
 	case settingsAbout:
 		state.paintAboutSettings(page)
 	}

@@ -880,7 +880,8 @@ func (state *State) restoreSFTPSettings(saved savedState) {
 		state.defaultEditor = editorMotty
 		state.defaultEditorOpensFiles = true
 	}
-	state.updateAtStart = saved.UpdateCheck != "off"
+	// This custom build has no update checks, so a saved "on" never arms one.
+	state.updateAtStart = false
 	state.updateAutoDownload = saved.UpdateAutoDownload
 	state.update.source = update.ParseSource(saved.UpdateSource)
 	state.closeAction = closeActionFromString(saved.CloseAction)

@@ -826,15 +826,6 @@ func preferenceMutation(s *State, row aiPreference, value any, idx int) (func() 
 			return nil, fmt.Errorf("choose a download directory first")
 		}
 		change = func() { s.terminalReceiveQuiet = on }
-	case "update_at_start":
-		change = func() {
-			s.updateAtStart = on
-			if on {
-				s.scheduleUpdateCheck(s.update.firstDelay)
-			} else {
-				s.stopUpdateCheck()
-			}
-		}
 	case tools.TabDoubleClick:
 		change = func() { s.tabDoubleClick = tabDoubleClickAction(str) }
 	case "terminal_find_foreground", "terminal_find_background", "terminal_find_opacity", "terminal_find_origin":

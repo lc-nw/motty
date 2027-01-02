@@ -12,7 +12,6 @@ import (
 	"motty/internal/ai/gate"
 	"motty/internal/ai/tools"
 	"motty/internal/i18n"
-	"motty/internal/update"
 )
 
 // aiPreference exposes only the values selected for a public settings row.
@@ -504,13 +503,6 @@ func publicPreferences(s *State, p *savedState, headless bool, live aiSettings) 
 	for _, key := range syncCategories {
 		title, _ := s.syncCategoryText(key)
 		add("sync_scope_"+strings.ReplaceAll(string(key), "-", "_"), title, s.syncScope.allows(key), scope.allows(key))
-	}
-	category, tab = settingsUpdates, settingsTabNone
-	section = ""
-	add("update_source", t.GeneralUpdateSource, s.settingsUpdateSourceLabel(s.update.source), s.settingsUpdateSourceLabel(update.ParseSource(p.UpdateSource)), aiChoiceLabels(settingsUpdateSourceChoices[:], s.settingsUpdateSourceLabel))
-	add("update_at_start", t.GeneralUpdateStartup, s.updateAtStart, p.UpdateCheck != "off")
-	if s.supportsInPlaceUpdate() {
-		addBool("update_auto_download", t.GeneralUpdateAutoDownload, &s.updateAutoDownload, p.UpdateAutoDownload, false)
 	}
 	return items
 }

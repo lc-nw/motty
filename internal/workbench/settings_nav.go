@@ -82,7 +82,7 @@ var settingsNavGroups = [...][]settingsCategory{
 	{settingsGeneral, settingsAppearance, settingsShortcuts},
 	{settingsTerminal, settingsConnection, settingsFiles},
 	{settingsAssistant, settingsMCP},
-	{settingsSecurity, settingsBackup, settingsUpdates},
+	{settingsSecurity, settingsBackup},
 }
 
 // settingsNavEntryTop is where a category's entry starts in the scrolling list,
@@ -294,10 +294,6 @@ func (page *settingsPage) nav(width float32) {
 						id := hitSettingsCategoryList.At(int(category))
 						label := state.settingsCategoryName(category)
 						tag, compact := "", false
-						if category == settingsUpdates && state.updateIndicatorVisible() {
-							tag = state.messages.About.NewVersion
-							compact = !page.navTagFits(width, label, tag)
-						}
 						page.hitOn(page.navEntry(id, category.icon(), label, tag, compact, category == state.settingsCategory), id,
 							label, gfx.HitOptions{Role: gfx.RoleMenuItem, Selected: category == state.settingsCategory, Hint: tag})
 					}
