@@ -100,7 +100,7 @@ func (state *State) rebuildRecentConnectPicker(rawQuery string) {
 			return
 		}
 		entry := item.entry()
-		if !matchesConnectWordsMode(entry.search, entry.label, keywords, state.exactSearch) {
+		if !matchesConnectWordsMode(entry.search, entry.label, entry.hostNotes, keywords, state.exactSearch) {
 			return
 		}
 		group := ""

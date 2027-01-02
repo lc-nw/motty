@@ -74,13 +74,26 @@ func TestMatchesHostPinyinAndMixedQueries(t *testing.T) {
 func TestConnectPickerSearchMode(t *testing.T) {
 	label := "北京Windows"
 	search := "北京windows 10.0.0.10"
-	if !matchesConnectWordsMode(search, label, []string{"bj"}, false) {
+	if !matchesConnectWordsMode(search, label, "", []string{"bj"}, false) {
 		t.Fatal("expected fuzzy connect picker to match pinyin query bj")
 	}
-	if matchesConnectWordsMode(search, label, []string{"bj"}, true) {
+	if matchesConnectWordsMode(search, label, "", []string{"bj"}, true) {
 		t.Fatal("expected exact connect picker to reject pinyin query bj")
 	}
-	if !matchesConnectWordsMode(search, label, []string{"windows"}, true) {
+	if !matchesConnectWordsMode(search, label, "", []string{"windows"}, true) {
 		t.Fatal("expected exact connect picker to match literal substring")
+	}
+	// A host's notes answer both literally and by pinyin, as the hosts page
+	// reads them, while exact search keeps only the literal substring.
+	notes := "重庆备用节点"
+	withNotes := search + " " + "重庆备用节点"
+	if !matchesConnectWordsMode(withNotes, label, notes, []string{"备用"}, false) {
+		t.Fatal("expected connect picker to match a word in the host's notes")
+	}
+	if !matchesConnectWordsMode(withNotes, label, notes, []string{"cq"}, false) {
+		t.Fatal("expected fuzzy connect picker to match the notes by pinyin")
+	}
+	if matchesConnectWordsMode(withNotes, label, notes, []string{"cq"}, true) {
+		t.Fatal("expected exact connect picker to reject pinyin in the notes")
 	}
 }

@@ -290,3 +290,28 @@ func TestCommandPaletteSearchRanksSwitchCommandsFirst(t *testing.T) {
 		t.Errorf("unfiltered list = %v, want %v", got, want)
 	}
 }
+
+// A saved host is found by a word in its notes, in the command palette and in
+// the new-tab connect picker, by text and by pinyin, as the hosts page finds it.
+func TestCommandPaletteAndConnectPickerSearchHostNotes(t *testing.T) {
+	_, options := newWorld(t)
+	state := newTestState(t, options)
+	host := addStreamHost(state, Host{Label: "web-01", Address: "192.0.2.87", User: "tester", Notes: "重庆备用节点"})
+	target := hitConnectPickList.At(int(host.ID))
+
+	state.openCommandPalette()
+	for _, query := range []string{"备用", "cq"} {
+		if got := setCommandPaletteQuery(state, query); len(got) == 0 || got[0] != host.Label {
+			t.Fatalf("palette search %q listed %v, want the host by its notes", query, got)
+		}
+	}
+	state.closeCommandPalette()
+
+	state.openConnectPicker()
+	for _, query := range []string{"备用", "cq"} {
+		setCommandPaletteQuery(state, query)
+		if row := commandPaletteRow(t, state, target); row != 0 {
+			t.Fatalf("connect picker search %q listed the host at row %d, want 0", query, row)
+		}
+	}
+}

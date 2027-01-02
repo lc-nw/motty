@@ -332,6 +332,7 @@ func (state *State) appendConnectPickerTree(entries []commandPaletteEntry) []com
 // for local terminals and for hosts when the catalog has no named groups.
 type connectPickerCandidate struct {
 	label, detail string
+	notes         string
 	hostHint      string
 	hostColor     string
 	target        gfx.ID
@@ -343,10 +344,12 @@ type connectPickerCandidate struct {
 }
 
 func (item connectPickerCandidate) entry() commandPaletteEntry {
-	return commandPaletteEntry{
+	entry := commandPaletteEntry{
 		label: item.label, detail: item.detail, search: strings.ToLower(item.label + " " + item.detail),
 		target: item.target, searchOnly: item.searchOnly, hostHint: item.hostHint, hostColor: item.hostColor,
 	}
+	entry.setHostNotes(item.notes)
+	return entry
 }
 
 // eachConnectPickerLocalCandidate keeps the Local Terminal row and the shells
@@ -375,7 +378,8 @@ func (state *State) connectPickerOffersHost(host Host) bool {
 
 func (state *State) connectPickerHostCandidate(host Host, group *hostGroup) connectPickerCandidate {
 	return connectPickerCandidate{
-		label: host.Label, detail: state.sessionAddress(host), target: hitConnectPickList.At(int(host.ID)),
+		label: host.Label, detail: state.sessionAddress(host), notes: host.Notes,
+		target: hitConnectPickList.At(int(host.ID)),
 		group: group, key: host.CatalogID, hostColor: host.Color,
 		hostHint: hostTagsAndNotesTooltip(state.messages.FieldTags, strings.TrimSpace(host.Tags), state.hostNotesTooltip(host)),
 	}
@@ -410,16 +414,23 @@ func (state *State) eachConnectPickerCandidate(add func(connectPickerCandidate))
 // matchesConnectWords reports whether every keyword of the picker's search is
 // in the row's text or spells its name in pinyin, so "bj" and "beijing" both
 // find 北京. Addresses and group names are searched as text only.
-func matchesConnectWords(search, label string, keywords []string) bool {
-	return matchesConnectWordsMode(search, label, keywords, false)
+func matchesConnectWords(search, label, notes string, keywords []string) bool {
+	return matchesConnectWordsMode(search, label, notes, keywords, false)
 }
 
 // matchesConnectWordsMode matches every keyword as a literal substring, and
-// when exact is false also allows pinyin matches against label (stripping IME
-// syllable separators such as ' in "t'y").
-func matchesConnectWordsMode(search, label string, keywords []string, exact bool) bool {
+// when exact is false also allows pinyin matches against label or a host's
+// notes (stripping IME syllable separators such as ' in "t'y").
+func matchesConnectWordsMode(search, label, notes string, keywords []string, exact bool) bool {
 	for _, keyword := range keywords {
-		if !strings.Contains(search, keyword) && (exact || !pinyin.Match(label, normalizePinyinQuery(keyword))) {
+		if strings.Contains(search, keyword) {
+			continue
+		}
+		if exact {
+			return false
+		}
+		normalized := normalizePinyinQuery(keyword)
+		if !pinyin.Match(label, normalized) && (notes == "" || !pinyin.Match(notes, normalized)) {
 			return false
 		}
 	}

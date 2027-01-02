@@ -48,6 +48,10 @@ type commandPaletteEntry struct {
 	// as the connect picker searches host names; empty for every other row,
 	// whose primary name and label are read for pinyin instead.
 	pinyin string
+	// hostNotes is a saved host's notes, searched by text and pinyin in the
+	// connect picker and in the palette's connect rows, as the hosts page reads
+	// them.
+	hostNotes string
 	search string
 	target gfx.ID
 	// switchFirst marks a 「切换…」 command: one that switches what the window
@@ -277,6 +281,7 @@ func (state *State) rebuildCommandPalette() {
 			entry := &palette.entries[len(palette.entries)-1]
 			entry.primary = host.Label
 			entry.searchOnly = true
+			entry.setHostNotes(host.Notes)
 		}
 	}
 	if state.hostsPanelRevealable() && full {
@@ -411,6 +416,17 @@ func (entry *commandPaletteEntry) setSnippet(item *snippet) {
 	}
 }
 
+// setHostNotes adds a saved host's notes to what a search reads: the words
+// literally, and their Han text by pinyin, as the hosts page matches them.
+func (entry *commandPaletteEntry) setHostNotes(notes string) {
+	notes = normalizeHostNotes(notes)
+	if notes == "" {
+		return
+	}
+	entry.hostNotes = notes
+	entry.search += " " + strings.ToLower(notes)
+}
+
 // addHeader names a group in the new-tab picker: a row to read, not to choose.
 func (palette *commandPalette) addHeader(label, detail string) {
 	palette.entries = append(palette.entries, commandPaletteEntry{label: label, detail: detail, header: true})
@@ -476,7 +492,8 @@ func scorePaletteEntry(index int, entry *commandPaletteEntry, compiled fuzzy.Que
 	// session title as its primary name, and its own words must still answer
 	// "qiehuan".
 	if matchesPinyinWords(primary, words) || entry.label != primary && matchesPinyinWords(entry.label, words) ||
-		entry.pinyin != "" && matchesPinyinWords(entry.pinyin, words) {
+		entry.pinyin != "" && matchesPinyinWords(entry.pinyin, words) ||
+		entry.hostNotes != "" && matchesPinyinWords(entry.hostNotes, words) {
 		return commandPaletteMatch{index: index, tier: paletteMatchPrimary, score: 0, length: len(primary)}, true
 	}
 	if match, ok := scorePaletteField(index, entry.detail, paletteMatchDetail, compiled, minScore, words); ok {
@@ -587,7 +604,7 @@ func (state *State) refreshCommandPalette() {
 		}
 		if query != "" {
 			if palette.connect {
-				if !matchesConnectWordsMode(entry.search, entry.label, keywords, state.exactSearch) {
+				if !matchesConnectWordsMode(entry.search, entry.label, entry.hostNotes, keywords, state.exactSearch) {
 					continue
 				}
 			} else {
